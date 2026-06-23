@@ -1,0 +1,13 @@
+(* Test executable basis: the time-value-of-money library plus the harness,
+   helpers, and per-feature suites. *)
+$(SML_LIB)/basis/basis.mlb
+
+../src/tvm.mlb
+
+harness.sml
+support.sml
+test_pv_fv.sml
+test_npv_irr.sml
+test_amort.sml
+entry.sml
+main.sml
