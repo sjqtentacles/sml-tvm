@@ -23,10 +23,10 @@ struct
       else 1.0 / go (~n, 1.0)
     end
 
-  (* At a rate of -100% or below the compound factor is zero or alternates in
-     sign, so discounting has no meaning. *)
+  (* At a rate of exactly -100% the compound factor is zero and cannot be
+     divided by. *)
   fun checkRate rate =
-    if Real.isFinite rate andalso rate > ~1.0 then () else raise Domain
+    if Real.isFinite rate andalso Real.!= (rate, ~1.0) then () else raise Domain
 
   (* Compounding forward at exactly -100% is a total loss, not an error. *)
   fun fv { rate, n, pv } =
@@ -49,7 +49,8 @@ struct
   (* Level payment amortizing pv over n periods at periodic rate: pv divided by
      the annuity factor (1+rate)^-1 + ... + (1+rate)^-n. That sum equals
      (1 - (1+rate)^-n) / rate, but adding it up term by term does not cancel
-     when rate is tiny, and it is exactly n when rate = 0. *)
+     when rate is tiny, and it is exactly n when rate = 0. It is zero when rate
+     = -2 and n is even; no payment amortizes such a loan. *)
   fun pmt { rate, n, pv } =
     let
       val () = checkRate rate
@@ -57,8 +58,9 @@ struct
       val v = 1.0 / (1.0 + rate)
       fun annuity (0, acc) = acc
         | annuity (k, acc) = annuity (k - 1, (acc + 1.0) * v)
+      val total = annuity (n, 0.0)
     in
-      pv / annuity (n, 0.0)
+      if Real.== (total, 0.0) then raise Domain else pv / total
     end
 
   (* Amortization schedule: n rows, each with the level payment, the interest
@@ -97,7 +99,9 @@ struct
 
      Close to -100% the discount factor of a late flow underflows and the NPV
      is infinite or NaN; those grid points say nothing about a sign and are
-     skipped. A stream with no root found over the grid yields NONE. *)
+     skipped, and the scan starts from the lowest rate with a finite NPV.
+     Leading zero flows only add to that and move no root, so they are dropped.
+     A stream with no root found over the grid yields NONE. *)
   val rLow   = ~0.9999      (* just above -100%: (1+r) stays positive *)
   val rHigh  = 10.0         (* 1000% per period upper search bound      *)
   val gridN  = 2000         (* number of grid intervals                 *)
@@ -121,6 +125,10 @@ struct
     else
         let
           val step = (rHigh - rLow) / Real.fromInt gridN
+
+          fun dropZeros (l as c :: rest) = if Real.== (c, 0.0) then dropZeros rest else l
+            | dropZeros [] = []
+          val cfs = dropZeros cfs
 
           fun f r = npv r cfs
           fun slope r = npvSlope r cfs
@@ -161,6 +169,16 @@ struct
             if fa < 0.0 then da > 0.0 andalso db < 0.0
             else da < 0.0 andalso db > 0.0
 
+          (* The lowest rate in [a,b] whose NPV is finite, given that it is at
+             b and not at a. *)
+          fun firstFinite (a, b, 0) = b
+            | firstFinite (a, b, k) =
+                let val m = (a + b) / 2.0
+                in
+                  if Real.isFinite (f m) then firstFinite (a, m, k - 1)
+                  else firstFinite (m, b, k - 1)
+                end
+
           (* Walk the grid from rLow, looking for the first root. `prev` is the
              grid point before this one, if its NPV was finite. *)
           fun scan (i, prev) =
@@ -177,7 +195,13 @@ struct
                     val dr = slope r
                     fun next () = scan (i + 1, SOME (r, fr, dr))
                   in
-                    case prev of
+                    case (case prev of
+                              SOME p => SOME p
+                            | NONE =>
+                                if i = 0 then NONE
+                                else
+                                  let val a = firstFinite (r - step, r, bisectSteps)
+                                  in SOME (a, f a, slope a) end) of
                         NONE => next ()
                       | SOME (a, fa, da) =>
                           if (fa < 0.0) <> (fr < 0.0)

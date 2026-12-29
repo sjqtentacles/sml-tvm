@@ -72,6 +72,16 @@ struct
                  (Math.exp (Math.ln 2.0 / 119.0) - 1.0,
                   valOrNaN (T.irr (1000.0 :: List.tabulate (118, fn _ => 0.0) @ [~2000.0])))
 
+      (* -1000 then 30 is a rate of -97%, however many empty periods come first *)
+      fun zeros n = List.tabulate (n, fn _ => 0.0)
+      val () = checkCloseTol 1e~9 "irr after 200 empty periods"
+                 (~0.97, valOrNaN (T.irr (zeros 200 @ [~1000.0, 30.0])))
+      val () = checkCloseTol 1e~9 "irr after 1000 empty periods"
+                 (~0.97, valOrNaN (T.irr (zeros 1000 @ [~1000.0, 30.0])))
+      (* the root shares a grid cell with rates where npv is not finite *)
+      val () = checkCloseTol 1e~9 "irr next to rates where npv is not finite"
+                 (~0.997, valOrNaN (T.irr (~1.0 :: zeros 76 @ [~1000.0, 3.0])))
+
       val () = Harness.section "irr with two roots close together"
       (* -(x - 1.101)(x - 1.104) with x = 1 + r, both inside one grid cell. *)
       val () = checkCloseTol 1e~9 "lower of two roots in one grid cell"
@@ -85,9 +95,9 @@ struct
       val () = checkCloseTol 1e~9 "lowest of two separated roots"
                  (0.1, valOrNaN (T.irr [~1.0, 2.6, ~1.65]))
 
-      val () = Harness.section "npv rejects rates of -100% and below"
+      val () = Harness.section "npv at rates of -100% and below"
       val () = checkDomain "npv rate = -1" (fn () => T.npv ~1.0 [1.0, 2.0])
-      val () = checkDomain "npv rate < -1" (fn () => T.npv ~1.5 [1.0, 2.0])
+      val () = checkClose "npv rate < -1 follows the formula" (~3.0, T.npv ~1.5 [1.0, 2.0])
       val () = checkDomain "npv rate infinite" (fn () => T.npv Real.posInf [1.0, 2.0])
       val () = checkClose "npv just above -1" (5.0, T.npv ~0.5 [1.0, 2.0])
     in

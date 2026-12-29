@@ -51,8 +51,14 @@ struct
                  (fn () => T.pmt { rate = Real.posInf, n = 3, pv = 1000.0 })
       val () = checkDomain "amortization rate = -1"
                  (fn () => T.amortization { rate = ~1.0, n = 3, pv = 1000.0 })
-      val () = checkDomain "amortization rate < -1, n = 0"
-                 (fn () => T.amortization { rate = ~2.0, n = 0, pv = 1000.0 })
+      val () = checkDomain "amortization rate infinite, n = 0"
+                 (fn () => T.amortization { rate = Real.posInf, n = 0, pv = 1000.0 })
+      (* -1 + 1: the annuity factor is 0 *)
+      val () = checkDomain "pmt rate = -2, n even"
+                 (fn () => T.pmt { rate = ~2.0, n = 2, pv = 1000.0 })
+      (* v = -2: -2 + 4 - 8 = -6 *)
+      val () = checkClose "pmt rate < -1 follows the formula"
+                 (~100.0, T.pmt { rate = ~1.5, n = 3, pv = 600.0 })
       val () = checkDomain "amortization n < 0"
                  (fn () => T.amortization { rate = 0.05, n = ~1, pv = 1000.0 })
       val () = Harness.checkInt "amortization n = 0 is empty"

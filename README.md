@@ -11,7 +11,7 @@ and **deterministic**, byte-identically under both
 
 ## Status
 
-- 65 assertions, green on MLton and Poly/ML.
+- 70 assertions, green on MLton and Poly/ML.
 - Basis library only; no vendored dependencies, builds standalone.
 - Pure and deterministic across compilers: no FFI, no wall-clock, no ambient
   randomness, no threads. Every iterative routine (`irr`) runs a fixed number
@@ -99,10 +99,10 @@ val amortization :
   each period to retire a loan of `pv`). The **amortization** schedule's
   payments sum to `pv + total interest`, the principal repayments sum to `pv`,
   and the final `balance` is `~0` by construction.
-- **`Domain`** is raised for a `rate` that is not finite or is `-1` (-100%) or
-  below, by `pmt` when `n <= 0`, and by `amortization` when `n < 0` (`n = 0`
-  gives an empty schedule). The one exception is `fv` at exactly `-1` with
-  `n >= 0`, which is a total loss.
+- **`Domain`** is raised for a `rate` that is not finite or is exactly `-1`
+  (-100%), by `pmt` when `n <= 0`, and by `amortization` when `n < 0` (`n = 0`
+  gives an empty schedule). The one exception is `fv` at `-1` with `n >= 0`,
+  which is a total loss.
 
 ## Build & test
 
@@ -114,7 +114,7 @@ make example     # build + run examples/demo.sml
 make clean
 ```
 
-Both compilers run the same strict-TDD suite (65 assertions) seeded with
+Both compilers run the same strict-TDD suite (70 assertions) seeded with
 closed-form vectors: textbook PV/FV figures and their round-trip identity
 (`fv ∘ pv = id`), an NPV hand-computed by discounting each flow independently,
 IRR recovered from streams *constructed* to have a known root (an outlay plus

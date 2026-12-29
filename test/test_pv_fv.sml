@@ -55,12 +55,13 @@ struct
                  (T.pv { rate = 0.10, n = 5, fv = 1000.0 }
                   < T.pv { rate = 0.05, n = 5, fv = 1000.0 })
 
-      val () = Harness.section "pv and fv reject rates of -100% and below"
+      val () = Harness.section "pv and fv at rates of -100% and below"
       val () = checkDomain "pv rate = -1" (fn () => T.pv { rate = ~1.0, n = 2, fv = 1.0 })
-      val () = checkDomain "pv rate < -1" (fn () => T.pv { rate = ~3.0, n = 2, fv = 1.0 })
+      val () = checkClose "pv rate < -1 follows the formula" (0.25, T.pv { rate = ~3.0, n = 2, fv = 1.0 })
       val () = checkDomain "pv rate infinite"
                  (fn () => T.pv { rate = Real.posInf, n = 2, fv = 1.0 })
-      val () = checkDomain "fv rate < -1" (fn () => T.fv { rate = ~1.5, n = 2, pv = 1.0 })
+      val () = checkClose "fv rate < -1: losing 150% leaves a debt"
+                 (~50.0, T.fv { rate = ~1.5, n = 1, pv = 100.0 })
       val () = checkDomain "fv rate = -1, n < 0"
                  (fn () => T.fv { rate = ~1.0, n = ~1, pv = 1.0 })
       val () = checkClose "fv rate = -1 is a total loss"
