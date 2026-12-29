@@ -31,6 +31,10 @@ struct
 
   fun checkClose name pair = checkCloseTol eps name pair
 
+  (* `checkDomain name thunk`: pass iff the thunk raises Domain. *)
+  fun checkDomain name thunk =
+    Harness.check name ((ignore (thunk ()); false) handle Domain => true)
+
   (* List form: same length and each element within eps. *)
   fun checkCloseList name (expected, actual) =
     let
