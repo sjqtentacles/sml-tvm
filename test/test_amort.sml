@@ -31,6 +31,39 @@ struct
       val () = checkClose "pmt n=1 = pv*(1+rate)"
                  (1050.0, T.pmt { rate = 0.05, n = 1, pv = 1000.0 })
 
+      (* pv / sum of (1+r)^-k; to first order in a tiny r that is
+         (pv/n) * (1 + r*(n+1)/2), here 1000 * (1 + 6.5e-10). *)
+      val () = checkClose "pmt tiny rate does not cancel"
+                 (1000.00000065, T.pmt { rate = 1E~10, n = 12, pv = 12000.0 })
+      val () = checkClose "pmt rate below 1 ulp of 1 = pv/n"
+                 (1000.0, T.pmt { rate = 1E~17, n = 12, pv = 12000.0 })
+      (* -50% for two periods: annuity factor 2 + 4. *)
+      val () = checkClose "pmt negative rate"
+                 (100.0, T.pmt { rate = ~0.5, n = 2, pv = 600.0 })
+
+      val () = Harness.section "pmt and amortization reject bad arguments"
+      val () = checkDomain "pmt n = 0" (fn () => T.pmt { rate = 0.05, n = 0, pv = 1000.0 })
+      val () = checkDomain "pmt n = 0 at zero rate"
+                 (fn () => T.pmt { rate = 0.0, n = 0, pv = 0.0 })
+      val () = checkDomain "pmt n < 0" (fn () => T.pmt { rate = 0.05, n = ~1, pv = 1000.0 })
+      val () = checkDomain "pmt rate = -1" (fn () => T.pmt { rate = ~1.0, n = 3, pv = 1000.0 })
+      val () = checkDomain "pmt rate infinite"
+                 (fn () => T.pmt { rate = Real.posInf, n = 3, pv = 1000.0 })
+      val () = checkDomain "amortization rate = -1"
+                 (fn () => T.amortization { rate = ~1.0, n = 3, pv = 1000.0 })
+      val () = checkDomain "amortization rate infinite, n = 0"
+                 (fn () => T.amortization { rate = Real.posInf, n = 0, pv = 1000.0 })
+      (* -1 + 1: the annuity factor is 0 *)
+      val () = checkDomain "pmt rate = -2, n even"
+                 (fn () => T.pmt { rate = ~2.0, n = 2, pv = 1000.0 })
+      (* v = -2: -2 + 4 - 8 = -6 *)
+      val () = checkClose "pmt rate < -1 follows the formula"
+                 (~100.0, T.pmt { rate = ~1.5, n = 3, pv = 600.0 })
+      val () = checkDomain "amortization n < 0"
+                 (fn () => T.amortization { rate = 0.05, n = ~1, pv = 1000.0 })
+      val () = Harness.checkInt "amortization n = 0 is empty"
+                 (0, List.length (T.amortization { rate = 0.05, n = 0, pv = 1000.0 }))
+
       val () = Harness.section "amortization schedule shape"
       val loan = { rate = 0.05, n = 12, pv = 10000.0 }
       val sched = T.amortization loan

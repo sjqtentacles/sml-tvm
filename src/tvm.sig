@@ -28,7 +28,9 @@
        `NPV(rate, cf0, cf1, ...)` convention where `cf0` is the initial flow.
      - `irr cfs` finds the rate making `npv rate cfs = 0`. It returns `NONE`
        when the stream has no sign change (so no root can be bracketed) or no
-       root is found within the search range; otherwise `SOME r`. *)
+       root is found within the search range; otherwise `SOME r`.
+     - A `rate` that is not finite, or is exactly -1 (-100%), raises `Domain`.
+       The one exception is `fv` at -1 with `n >= 0`, a total loss. *)
 
 signature TVM =
 sig
@@ -51,14 +53,16 @@ sig
 
   (* Level payment that amortizes a present value `pv` over `n` periods at
      periodic `rate`:  pmt = pv * rate / (1 - (1 + rate)^-n), degrading to
-     `pv / n` when `rate = 0`. *)
+     `pv / n` when `rate = 0`. Raises `Domain` if `n <= 0`, or if the annuity
+     factor is 0 (`rate = -2` with `n` even). *)
   val pmt : { rate : real, n : int, pv : real } -> real
 
   (* The amortization schedule for a loan of `pv` over `n` periods at periodic
      `rate`: one record per period (1..n), each giving the level `payment`, the
      `interest` portion (balance * rate), the `principal` repaid
      (payment - interest), and the remaining `balance` after the payment. The
-     final `balance` is ~0 by construction. *)
+     final `balance` is ~0 by construction. Empty when `n = 0`; raises `Domain`
+     if `n < 0`. *)
   val amortization :
     { rate : real, n : int, pv : real }
     -> { payment : real, interest : real, principal : real, balance : real } list
